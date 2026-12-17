@@ -1,13 +1,10 @@
-# Lullwake feature graphic 1024x500 from the icon + two real en screenshots. Font: Nunito (OFL, assets/fonts). Background: the icon's sunrise gradient (design-packs icon-gradients.json).
+# Lullwake feature graphic 1024x500 from the icon + two real en screenshots. Font: Nunito (OFL, assets/fonts). Background: the icon's own background layer from make_icon.py.
 from PIL import Image, ImageDraw, ImageFont
 F='assets/fonts/'
 W,H=1024,500
-bg=Image.new('RGB',(W,H)); px=bg.load()
-for y in range(H):
-    for x in range(W):
-        t=(x/W*0.6+y/H*0.4)
-        a,b=(0xFD,0xE0,0x47),(0xF9,0x73,0x16)
-        px[x,y]=tuple(int(a[i]+(b[i]-a[i])*t) for i in range(3))
+# Ground = the icon background that make_icon.py rendered (no painting here).
+bg=Image.open('tools/art/icon/v1_adaptive_background.png').convert('RGB')
+bg=bg.resize((W,W),Image.LANCZOS).crop((0,(W-H)//2,W,(W+H)//2))
 d=ImageDraw.Draw(bg)
 icon=Image.open('Assets/Art/Icon.png').convert('RGB').resize((150,150),Image.LANCZOS)
 m=Image.new('L',(150,150),0); ImageDraw.Draw(m).rounded_rectangle([0,0,149,149],34,fill=255)
