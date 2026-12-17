@@ -127,17 +127,19 @@ class AlarmsScreen extends StatelessWidget {
 
   Widget _row(BuildContext context, Alarm a) {
     final s = state;
-    final r = nextRing(a, s.wallNow);
+    final r = s.nextFor(a);
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final muted = cs.onSurfaceVariant;
     final on = a.enabled;
     final info = [if (a.label.isNotEmpty) a.label, _days(a)].join(' · ');
     String? when;
-    if (on && a.skipNext) {
+    if (on && r != null && r.snoozed) {
+      when = s.tr('snoozed_rings', {'when': s.ringsIn(r.at)});
+    } else if (on && a.skipNext) {
       when = s.tr('skipping_next');
     } else if (on && r != null) {
-      when = s.tr('rings_prefix', {'when': s.ringsIn(r)});
+      when = s.tr('rings_prefix', {'when': s.ringsIn(r.at)});
     }
     return InkWell(
       key: Key('alarm_${a.id}'),

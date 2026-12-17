@@ -33,8 +33,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         widgetSupported = widgetSupported ?? (kIsWeb || !Platform.isIOS),
         planner = planner ?? AlarmPlanner(ios: !kIsWeb && Platform.isIOS) {
     permAsked = core.storage.getBool('hb.perm_asked');
-    // 24 h clock is the default for Turkish (and any locale that is not English).
-    hour24 = core.storage.getBool('hb.h24', core.l10n.locale.languageCode != 'en');
+    hour24 = _defaultHour24();
     themeMode = core.storage.getInt('hb.mode').clamp(0, 2);
     defaultRampSecs = core.storage.getInt('hb.def_ramp', 60);
     defaultSnooze = core.storage.getInt('hb.def_snooze', 9);
@@ -43,6 +42,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _loadSnoozes();
     WidgetsBinding.instance.addObserver(this);
     core.iap.addListener(notifyListeners);
+    core.l10n.addListener(_onLanguage);
+  }
+
+  /// The saved choice, else 24 h for Turkish (and any language that is not English).
+  bool _defaultHour24() => core.storage.getBool('hb.h24', core.l10n.locale.languageCode != 'en');
+
+  /// Pending notifications and the widget carry translated text: write them again.
+  void _onLanguage() {
+    hour24 = _defaultHour24();
+    notifyListeners();
+    rebuild();
   }
 
   final AppCore core;
@@ -61,6 +71,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   RingState? ring;
   bool foreground = true;
   int _ids = 0;
+  int _shownMinute = 0;
   Timer? _ticker;
   final _handled = <String>{};
   List<PendingRing> lastPlan = const [];
@@ -117,7 +128,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     // Picks up time-zone / DST changes and rolls the window. If a ring started while the app was in
     // the background, this is also the moment the ring screen (and its audio) takes over from the
     // system ring notification, so cancelling that notification is now safe.
-    if (foreground) rebuild();
+    if (foreground) {
+      notifyListeners(); // "Rings in" texts are relative to now
+      rebuild();
+    }
   }
 
   // ---- scheduling -------------------------------------------------------------------------
@@ -155,22 +169,20 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final n = wallNow;
     final up = <(DateTime, Alarm)>[
       for (final a in alarms)
-        if (nextRing(a, n) case final r?) (r, a)
+        if (nextFor(a, n) case final r?) (r.at, a)
     ]..sort((x, y) => x.$1.compareTo(y.$1));
     String line(DateTime r, Alarm a) => '${tr('wd_${r.weekday}')} ${fmtTime(r.hour, r.minute)}${a.label.isEmpty ? '' : ' · ${a.label}'}';
     await widget.publish(up.isEmpty ? tr('widget_none') : line(up.first.$1, up.first.$2),
         isPro ? [for (final e in up.skip(1).take(2)) line(e.$1, e.$2)] : const []);
   }
 
-  /// Next ring across all alarms (wall time) or null.
-  (DateTime, Alarm)? get upNext {
-    final n = wallNow;
-    (DateTime, Alarm)? best;
-    for (final a in alarms) {
-      final r = nextRing(a, n);
-      if (r != null && (best == null || r.isBefore(best.$1))) best = (r, a);
-    }
-    return best;
+  /// When [a] rings next (wall time): the pending snooze if it comes before the schedule, else the schedule.
+  ({DateTime at, bool snoozed})? nextFor(Alarm a, [DateTime? from]) {
+    final n = from ?? wallNow;
+    final r = nextRing(a, n);
+    final sn = snoozes[a.id];
+    if (sn != null && sn.isAfter(n) && (r == null || !r.isBefore(sn))) return (at: sn, snoozed: true);
+    return r == null ? null : (at: r, snoozed: false);
   }
 
   // ---- ringing ----------------------------------------------------------------------------
@@ -207,6 +219,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void checkDue() {
     if (ring != null) return;
     final n = wallNow;
+    final minute = n.millisecondsSinceEpoch ~/ 60000;
+    if (minute != _shownMinute) {
+      _shownMinute = minute;
+      notifyListeners(); // keeps the "Rings in" texts current
+    }
     final prev = n.subtract(const Duration(seconds: 61));
     for (final a in alarms) {
       if (!a.enabled) continue;
@@ -249,6 +266,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   final _snoozeCounts = <String, int>{};
 
+  Future<void> _clearSnooze(String id) async {
+    snoozes.remove(id);
+    _snoozeCounts.remove(id);
+    await _saveSnoozes();
+  }
+
   Future<void> dismiss() async {
     final r = ring;
     if (r == null) return;
@@ -277,7 +300,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> save(Alarm a) async {
     if (!await repo.upsert(a)) return false;
-    snoozes.remove(a.id);
+    await _clearSnooze(a.id);
     await rebuild();
     notifyListeners();
     return true;
@@ -285,7 +308,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> remove(String id) async {
     await repo.delete(id);
-    snoozes.remove(id);
+    await _clearSnooze(id);
     await rebuild();
     notifyListeners();
   }
@@ -368,8 +391,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (lastRingMs > 0 && since.abs() < kQuietMinutes * 60000) return true;
     final n = wallNow;
     for (final a in alarms) {
-      final r = nextRing(a, n);
-      if (r != null && r.difference(n).inMinutes < kQuietMinutes) return true;
+      final r = nextFor(a, n);
+      if (r != null && r.at.difference(n).inMinutes < kQuietMinutes) return true;
     }
     return false;
   }
@@ -383,6 +406,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _ticker?.cancel();
+    core.l10n.removeListener(_onLanguage);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

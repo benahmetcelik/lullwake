@@ -434,6 +434,53 @@ void main() {
       final expected = s.tr('rings_prefix', {'when': s.ringsIn(nextRing(s.alarms.single, s.wallNow)!)});
       expect(expected, contains('3'));
       expect(find.descendant(of: find.byType(SnackBar), matching: find.text(expected)), findsOneWidget);
+      final rich = t.widget<RichText>(find.descendant(of: find.byType(SnackBar), matching: find.byType(RichText)));
+      expect(rich.text.style?.fontFamily, 'Nunito');
+    });
+
+    testWidgets('after Snooze the card and widget show the snooze, not tomorrow', (t) async {
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      var clock = DateTime(2026, 12, 5, 7);
+      final (s, _, _) = await makeState(clockFn: () => clock);
+      await s.save(Alarm(id: 'a', hour: 7, minute: 20, snoozeMin: 9));
+      await pumpApp(t, s);
+      clock = DateTime(2026, 12, 5, 7, 20);
+      s.checkDue();
+      await s.snooze();
+      await t.pumpAndSettle();
+      expect(find.text('Snoozed, rings in 9 m'), findsOneWidget);
+      expect((s.nextFor(s.alarms.single)!.at.hour, s.nextFor(s.alarms.single)!.at.minute), (7, 29));
+      // the text follows the clock
+      clock = DateTime(2026, 12, 5, 7, 24);
+      s.checkDue();
+      await t.pumpAndSettle();
+      expect(find.text('Snoozed, rings in 5 m'), findsOneWidget);
+      // switching the alarm off drops the pending snooze
+      await s.toggle(s.alarms.single, false);
+      await t.pumpAndSettle();
+      expect(s.snoozes, isEmpty);
+      expect(find.textContaining('Snoozed'), findsNothing);
+    });
+
+    test('changing the language rewrites pending notifications and the 24 h default', () async {
+      final (s, n, _) = await makeState();
+      await s.save(Alarm(id: 'a', hour: 19, minute: 20));
+      await s.core.l10n.setPreference('en');
+      await pumpEventQueue();
+      expect(s.hour24, isFalse);
+      final en = n.pending.first.title;
+      await s.core.l10n.setPreference('tr');
+      await pumpEventQueue();
+      expect(s.hour24, isTrue);
+      expect(n.pending.first.title, isNot(en));
+      expect(n.pending.first.title, s.tr('notif_ring_title'));
+      // a choice made by the user wins over the language
+      await s.setHour24(false);
+      await s.core.l10n.setPreference('tr');
+      await pumpEventQueue();
+      expect(s.hour24, isFalse);
     });
 
     testWidgets('design: Pro sheet lists benefits, price button and Restore purchases', (t) async {

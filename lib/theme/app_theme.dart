@@ -114,7 +114,12 @@ abstract final class AppTheme {
         extensions: const <ThemeExtension<dynamic>>[darkStatus],
       ));
 
-  static ThemeData _finish(ThemeData t) => t;
+  /// The snack bar theme carries its own text style, which would drop the app font.
+  static ThemeData _finish(ThemeData t) => t.copyWith(
+        snackBarTheme: t.snackBarTheme.copyWith(
+          contentTextStyle: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onInverseSurface),
+        ),
+      );
 }
 
 /// Spacing scale (Material 3 guide): nothing else is used for paddings and gaps.
