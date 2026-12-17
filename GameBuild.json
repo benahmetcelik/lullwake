@@ -5,12 +5,12 @@
   "version": "1.0.0",
   "buildNumber": 4,
   "appleTeamId": "25TA6879NG",
-  "admobAndroidAppId": "",
-  "admobIosAppId": "",
-  "admobAndroidInterstitial": "",
-  "admobIosInterstitial": "",
-  "admobAndroidRewarded": "",
-  "admobIosRewarded": "",
-  "admobAndroidBanner": "",
-  "admobIosBanner": ""
+  "admobAndroidAppId": "ca-app-pub-4566121160690886~2958720571",
+  "admobIosAppId": "ca-app-pub-4566121160690886~3540853700",
+  "admobAndroidInterstitial": "ca-app-pub-4566121160690886/5393312223",
+  "admobIosInterstitial": "ca-app-pub-4566121160690886/9144534175",
+  "admobAndroidRewarded": "ca-app-pub-4566121160690886/1454067218",
+  "admobIosRewarded": "ca-app-pub-4566121160690886/1262495526",
+  "admobAndroidBanner": "ca-app-pub-4566121160690886/9011983873",
+  "admobIosBanner": "ca-app-pub-4566121160690886/6730444624"
 }
