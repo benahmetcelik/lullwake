@@ -22,4 +22,4 @@ Lullwake seni nazikçe uyandırır ve gerçekten kalktığından emin olur.
 Ücretsiz: sınırsız alarm, yükseliş, ön uyarı, erteleme, uyanma görevi, 3 ses.
 Lullwake Pro (tek seferlik): reklamsız, 5 ek ses seti, 120 sn yükseliş, 5 sesli uyanma görevi ve Android’de 3 alarmlı widget.
 
-İsteğe bağlı uygulama içi satın alma ve reklamlar. Reklamlar kişiselleştirilmez ve alarm çalarken asla görünmez. iPhone’da üçüncü taraf alarmlar sessiz modda çalamaz: zil sesini açık tut.
+İsteğe bağlı uygulama içi satın alma ve reklamlar. Reklamlar kişiselleştirilmez ve alarm çalarken asla görünmez.

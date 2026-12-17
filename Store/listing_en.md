@@ -22,4 +22,4 @@ Lullwake wakes you up kindly, and makes sure you are actually up.
 Free: unlimited alarms, the ramp, pre-alarm, snooze, the wake-up task, 3 sounds.
 Lullwake Pro (one-time purchase): no ads, 5 more sound sets, 120 s ramps, a 5-tone wake-up task and, on Android, the 3-alarm widget.
 
-Optional in-app purchases and ads. Ads are non-personalized and never appear while an alarm rings. On iPhone, third-party alarms cannot ring over silent mode: keep the ringer on.
+Optional in-app purchases and ads. Ads are non-personalized and never appear while an alarm rings.

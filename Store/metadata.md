@@ -20,3 +20,5 @@
 | AdMob ids | empty in GameBuild.json (Google test ids in the build), wired by release-manager; tools/build_release.sh injects them |
 | Locales | en, tr (Fabrika adds the high-eCPM store locales from en) |
 | Name check | 2026-12-06 rename (review 1224: "Hushbell" taken on the App Store by another developer). "Lullwake" checked: App Store search API exact + "lullawake"/"lulwake"/"lull wake": no title; Google Play search: no title. Re-check on both consoles at store_setup |
+
+Play listing texts (2026-12-17) carry no iPhone sentence; add the silent-mode disclosure back for the App Store listing at iOS release.
