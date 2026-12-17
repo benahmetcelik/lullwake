@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeNotifier implements AlarmNotifier {
   List<PendingRing> pending = [];
   int replaceCalls = 0, permRequests = 0;
+  PendingRing? safety;
   PermissionStatus perms = const PermissionStatus(notifications: true, exactAlarm: true, fullScreen: true);
   @override
   Future<void> init(void Function(String payload) onTap) async {}
@@ -19,8 +20,12 @@ class FakeNotifier implements AlarmNotifier {
   @override
   Future<void> replaceAll(List<PendingRing> list) async {
     pending = list;
+    safety = null; // the real plugin cancels everything first
     replaceCalls++;
   }
+
+  @override
+  Future<void> watchdog(PendingRing ring) async => safety = ring;
 
   @override
   Future<PermissionStatus> status() async => perms;

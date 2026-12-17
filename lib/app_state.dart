@@ -18,6 +18,10 @@ const kPro = 'lullwake_pro';
 const kTip = 'lullwake_tip';
 const kBundle = 'com.benahmetcelik.lullwake';
 const kQuietMinutes = 30; // no interstitial within this window before/after any ring
+const kWatchdogId = 9000; // outside the planner's 1..64
+const kWatchdogDelay = Duration(seconds: 45);
+const kWatchdogEverySecs = 15;
+const kRingResumeMinutes = 11; // an unanswered ring is picked up again this long after the app was last alive
 
 class RingState {
   RingState(this.alarm, this.startedAt, {this.snoozes = 0});
@@ -74,6 +78,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   int _shownMinute = 0;
   Timer? _ticker;
   final _handled = <String>{};
+
+  /// True once the ring screen (not the system notification) is what makes the noise.
+  bool _tookOver = false;
+  int _sinceArm = 0;
   List<PendingRing> lastPlan = const [];
   DateTime? testAt;
   PermissionStatus perms = const PermissionStatus(notifications: true, exactAlarm: true, fullScreen: true);
@@ -81,6 +89,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   DateTime get now => _now();
   DateTime get wallNow => wallFromLocal(_now());
+  /// [wallNow] has minute precision; second-level timers (safety ring, test alarm) need this.
+  DateTime get wallSecond => wallNow.add(Duration(seconds: _now().second));
   List<Alarm> get alarms => repo.all;
   bool get isPro => core.entitlements.owns(kPro);
   bool get adsRemoved => core.adsRemoved || isPro;
@@ -112,8 +122,44 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await notifier.init(onNotificationTap);
     final p = await notifier.launchPayload();
     if (p != null) onNotificationTap(p);
+    _resumeUnanswered();
     await rebuild();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => checkDue());
+  }
+
+  /// The app was closed (swiped away, killed) while an alarm was ringing: ring again.
+  void _resumeUnanswered() {
+    if (ring != null) return;
+    final id = core.storage.getString('hb.ringing') ?? '';
+    final alive = core.storage.getInt('hb.ringing_at');
+    if (id.isEmpty) return;
+    if (now.millisecondsSinceEpoch - alive <= kRingResumeMinutes * 60000) {
+      startRing(id);
+    } else {
+      core.storage.setString('hb.ringing', '');
+    }
+  }
+
+  /// Android Back must never leave the app (and silence the alarm) while it rings.
+  @override
+  Future<bool> didPopRoute() async => ring != null;
+
+  /// Keeps one system alarm a little ahead of now: if the app dies mid-ring, the OS rings again.
+  Future<void> _armWatchdog() async {
+    final r = ring;
+    if (r == null || !_tookOver) return;
+    _sinceArm = 0;
+    await core.storage.setInt('hb.ringing_at', now.millisecondsSinceEpoch);
+    if (ring != r) return;
+    final a = r.alarm;
+    await notifier.watchdog(PendingRing(
+        kWatchdogId,
+        wallSecond.add(kWatchdogDelay),
+        PendingKind.ring,
+        a.id,
+        a.label.isEmpty ? tr('notif_ring_title') : a.label,
+        tr('notif_ring_body', {'time': fmtTime(a.hour, a.minute)}),
+        soundTier(a.soundId)));
   }
 
   void onNotificationTap(String payload) {
@@ -129,6 +175,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     // the background, this is also the moment the ring screen (and its audio) takes over from the
     // system ring notification, so cancelling that notification is now safe.
     if (foreground) {
+      if (ring != null) _tookOver = true;
       notifyListeners(); // "Rings in" texts are relative to now
       rebuild();
     }
@@ -150,6 +197,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         preTitle: tr('notif_pre_title'),
         preBody: tr('notif_pre_body'));
     await notifier.replaceAll(lastPlan);
+    await _armWatchdog(); // replaceAll cancelled it
     await refreshPerms();
     await _publishWidget();
   }
@@ -190,12 +238,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void startRing(String alarmId) {
     if (ring != null) return;
     final a = alarms.where((e) => e.id == alarmId).firstOrNull ??
-        (alarmId == '__test' ? Alarm(id: '__test', label: tr('test_alarm'), enabled: false, rampSecs: 30) : null);
+        (alarmId == '__test' ? Alarm(id: '__test', hour: _now().hour, minute: _now().minute, label: tr('test_alarm'), enabled: false, rampSecs: 30) : null);
     if (a == null) return;
     _markHandled(a);
     ring = RingState(a, _now(), snoozes: _snoozeCounts[a.id] ?? 0);
     lastRingMs = _now().millisecondsSinceEpoch;
     core.storage.setInt('hb.last_ring', lastRingMs);
+    _tookOver = foreground;
+    core.storage.setString('hb.ringing', a.id);
+    core.storage.setInt('hb.ringing_at', lastRingMs);
     notifyListeners();
     // The ring screen takes over: cancelling the system notification stops its looping ramp file.
     // Only when the app is on screen: a paused app renders no frame, so the ring screen's audio
@@ -212,12 +263,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (r.isNotEmpty && !r.first.isAfter(n)) _handled.add('${a.id}@${r.first.millisecondsSinceEpoch}');
     }
     final sn = snoozes[a.id];
-    if (sn != null && !sn.isAfter(n)) _handled.add('snooze:${a.id}@${sn.millisecondsSinceEpoch}');
+    if (sn != null && !sn.isAfter(wallSecond)) _handled.add('snooze:${a.id}@${sn.millisecondsSinceEpoch}');
   }
 
   /// Called every second: starts the ring screen when an alarm (or snooze) is due while the app is open.
   void checkDue() {
-    if (ring != null) return;
+    if (ring != null) {
+      if (++_sinceArm >= kWatchdogEverySecs) _armWatchdog();
+      return;
+    }
     final n = wallNow;
     final minute = n.millisecondsSinceEpoch ~/ 60000;
     if (minute != _shownMinute) {
@@ -242,7 +296,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     for (final e in snoozes.entries.toList()) {
-      if (!e.value.isAfter(n) && n.difference(e.value).inSeconds < 120 && _handled.add('snooze:${e.key}@${e.value.millisecondsSinceEpoch}')) {
+      final s = wallSecond;
+      if (!e.value.isAfter(s) && s.difference(e.value).inSeconds < 120 && _handled.add('snooze:${e.key}@${e.value.millisecondsSinceEpoch}')) {
         startRing(e.key);
         return;
       }
@@ -258,6 +313,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     r.snoozes++;
     snoozes[r.alarm.id] = wallNow.add(Duration(minutes: r.alarm.snoozeMin));
     ring = null;
+    await core.storage.setString('hb.ringing', '');
     _snoozeCounts[r.alarm.id] = r.snoozes;
     await _saveSnoozes();
     await rebuild();
@@ -282,13 +338,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (a != null && !a.repeats) a.enabled = false;
     if (a != null) await repo.upsert(a);
     ring = null;
+    await core.storage.setString('hb.ringing', '');
     await _saveSnoozes();
     await rebuild();
     notifyListeners();
   }
 
   Future<void> scheduleTest() async {
-    testAt = wallNow.add(const Duration(seconds: 10));
+    testAt = wallSecond.add(const Duration(seconds: 10));
     snoozes['__test'] = testAt!;
     await _saveSnoozes();
     await rebuild();

@@ -1,5 +1,6 @@
 // Regression tests for review gentle-dawn-alarm-20261206-0347 (findings 1, 2, 3, 5, 6, 10).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lullwake/app_state.dart';
 import 'package:lullwake/main.dart';
@@ -96,6 +97,114 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(n.replaceCalls, greaterThan(before));
     });
+  });
+
+  group('Android Back never silences a ring', () {
+    for (final repeating in [false, true]) {
+      testWidgets('ring screen, task and good-morning card (${repeating ? 'repeating' : 'once'})', (t) async {
+        final handled = <bool>[];
+        t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'SystemNavigator.setFrameworkHandlesBack') handled.add(call.arguments as bool);
+          return null;
+        });
+        addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+        final c = Clock(DateTime(2026, 12, 5, 7, 0, 1));
+        final (s, _, audio) = await makeState(clockFn: c.call);
+        final a = s.newAlarm()..hour = 7..minute = 0;
+        if (repeating) a.days = [1, 2, 3, 4, 5, 6, 7];
+        await s.save(a);
+        await pumpApp(t, s);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        s.checkDue();
+        await t.pump();
+        expect(handled.last, isTrue);
+
+        Future<void> back() async {
+          expect(await t.binding.handlePopRoute(), isTrue);
+          await t.pump();
+          expect(find.byKey(const Key('ring_screen')), findsOneWidget);
+          expect(s.ring, isNotNull);
+          expect(audio.playing, isTrue);
+        }
+
+        await back();
+        await t.tap(find.byKey(const Key('wake_btn')));
+        await t.pump();
+        expect(find.byKey(const Key('echo_hint')), findsOneWidget);
+        await back();
+        await t.pump(const Duration(seconds: 1));
+        await s.dismiss();
+        await t.pumpAndSettle();
+        expect(handled.last, isFalse, reason: 'Back leaves the app again after the ring');
+      });
+    }
+  });
+
+  group('app closed during a ring', () {
+    test('a safety ring stays ahead while ringing and is gone after dismiss/snooze', () async {
+      for (final action in ['dismiss', 'snooze']) {
+        final c = Clock(DateTime(2026, 12, 5, 7, 0, 50)); // late in the minute: seconds must count
+        final (s, n, _) = await makeState(clockFn: c.call);
+        final a = s.newAlarm()..hour = 7..minute = 0;
+        await s.save(a);
+        s.startRing(a.id);
+        await Future<void>.delayed(Duration.zero);
+        expect(n.safety?.alarmId, a.id);
+        expect(n.safety!.at, DateTime.utc(2026, 12, 5, 7, 1, 35));
+        c.add(60);
+        for (var i = 0; i < kWatchdogEverySecs; i++) {
+          s.checkDue();
+        }
+        await Future<void>.delayed(Duration.zero);
+        expect(n.safety!.at, DateTime.utc(2026, 12, 5, 7, 2, 35), reason: 'pushed forward while alive');
+        action == 'dismiss' ? await s.dismiss() : await s.snooze();
+        for (var i = 0; i < kWatchdogEverySecs; i++) {
+          s.checkDue();
+        }
+        await Future<void>.delayed(Duration.zero);
+        expect(n.safety, isNull, reason: action);
+      }
+    });
+
+    test('reopening rings again; after the window or after dismiss it does not', () async {
+      final st = await testStorage();
+      final c = Clock(DateTime(2026, 12, 5, 7, 0, 1));
+      final (s, _, _) = await makeState(clockFn: c.call, storage: st);
+      final a = s.newAlarm()..hour = 7..minute = 0;
+      await s.save(a);
+      s.startRing(a.id);
+      c.add(90); // process killed, app opened again
+      final (s2, n2, _) = await makeState(clockFn: c.call, storage: st);
+      await s2.start();
+      expect(s2.ring?.alarm.id, a.id);
+      expect(n2.safety?.alarmId, a.id);
+      await s2.dismiss();
+      final (s3, _, _) = await makeState(clockFn: c.call, storage: st);
+      await s3.start();
+      expect(s3.ring, isNull);
+      s3.startRing(a.id);
+      await Future<void>.delayed(Duration.zero); // s3 is still alive here
+      c.add((kRingResumeMinutes + 1) * 60);
+      final (s4, _, _) = await makeState(clockFn: c.call, storage: st);
+      await s4.start();
+      expect(s4.ring, isNull);
+      for (final x in [s, s2, s3, s4]) {
+        x.dispose();
+      }
+    });
+  });
+
+  test('test alarm is 10 s ahead, also late in a minute, and rings then', () async {
+    final c = Clock(DateTime(2026, 12, 5, 7, 0, 50));
+    final (s, n, _) = await makeState(clockFn: c.call);
+    await s.scheduleTest();
+    expect(n.pending.single.at, DateTime.utc(2026, 12, 5, 7, 1));
+    s.checkDue();
+    expect(s.ring, isNull);
+    c.add(10);
+    s.checkDue();
+    expect(s.ring?.alarm.id, '__test');
+    s.dispose();
   });
 
   test('snooze count survives a process restart (max 3 holds)', () async {

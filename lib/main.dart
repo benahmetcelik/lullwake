@@ -47,9 +47,41 @@ void registerFontLicenses() {
   });
 }
 
-class LullwakeApp extends StatelessWidget {
+class LullwakeApp extends StatefulWidget {
   const LullwakeApp({super.key, required this.state});
   final AppState state;
+
+  @override
+  State<LullwakeApp> createState() => _LullwakeAppState();
+}
+
+class _LullwakeAppState extends State<LullwakeApp> {
+  AppState get state => widget.state;
+  bool _canPop = false, _ringing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    state.addListener(_onState);
+    // A ring can already be running on a cold start from the alarm itself.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onState());
+  }
+
+  @override
+  void dispose() {
+    state.removeListener(_onState);
+    super.dispose();
+  }
+
+  /// With predictive Back, Android only asks Flutter when told that the app handles Back.
+  void _claimBack() => SystemNavigator.setFrameworkHandlesBack(_canPop || state.ring != null);
+
+  void _onState() {
+    final ringing = state.ring != null;
+    if (ringing == _ringing) return;
+    _ringing = ringing;
+    _claimBack();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +90,11 @@ class LullwakeApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Lullwake',
         debugShowCheckedModeBanner: false,
+        onNavigationNotification: (n) {
+          _canPop = n.canHandlePop;
+          _claimBack();
+          return true;
+        },
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark][state.themeMode],

@@ -34,6 +34,9 @@ abstract class AlarmNotifier {
   Future<void> init(void Function(String payload) onTap);
   Future<String?> launchPayload();
   Future<void> replaceAll(List<PendingRing> list);
+
+  /// (Re)schedules the single safety ring kept ahead of a ringing alarm; [replaceAll] cancels it.
+  Future<void> watchdog(PendingRing ring);
   Future<PermissionStatus> status();
   Future<void> requestAll();
 }
@@ -51,6 +54,8 @@ class NoopAlarmNotifier implements AlarmNotifier {
   Future<String?> launchPayload() async => null;
   @override
   Future<void> replaceAll(List<PendingRing> list) async {}
+  @override
+  Future<void> watchdog(PendingRing ring) async {}
   @override
   Future<PermissionStatus> status() async => const PermissionStatus();
   @override
@@ -206,52 +211,68 @@ class LocalAlarmNotifier implements AlarmNotifier {
       await _ensure();
       await _plugin.cancelAll();
       for (final r in list) {
-        final pre = r.kind == PendingKind.pre;
-        await _plugin.zonedSchedule(
-          r.id,
-          r.title,
-          r.body,
-          toInstant(r.at, tz.local),
-          NotificationDetails(
-            android: pre
-                ? const AndroidNotificationDetails(
-                    'lullwake_pre',
-                    'Pre-alarm nudge',
-                    importance: Importance.defaultImportance,
-                    priority: Priority.defaultPriority,
-                    category: AndroidNotificationCategory.reminder,
-                    autoCancel: true,
-                  )
-                : AndroidNotificationDetails(
-                    // The channel id carries the sound: channel settings are immutable once created.
-                    'lullwake_ring_v2_${r.soundTier}',
-                    'Alarms',
-                    importance: Importance.max,
-                    priority: Priority.max,
-                    category: AndroidNotificationCategory.alarm,
-                    fullScreenIntent: true,
-                    audioAttributesUsage: AudioAttributesUsage.alarm,
-                    playSound: true,
-                    sound: RawResourceAndroidNotificationSound('lullwake_ring_${r.soundTier}'),
-                    enableVibration: true,
-                    vibrationPattern: kRingVibration,
-                    // FLAG_INSISTENT: the OS loops the ramped sound until the alarm is dismissed, even when
-                    // the ring screen never opens (phone unlocked and in use, full-screen intent denied).
-                    additionalFlags: Int32List.fromList([4]),
-                    autoCancel: true,
-                    timeoutAfter: 10 * 60 * 1000,
-                  ),
-            iOS: DarwinNotificationDetails(
-              presentSound: true,
-              sound: pre ? null : 'lullwake_ring_${r.soundTier}.wav',
-              interruptionLevel: pre ? InterruptionLevel.active : InterruptionLevel.timeSensitive,
-            ),
-          ),
-          payload: r.payload,
-          // setAlarmClock: shown as the system "next alarm", exempt from Doze.
-          androidScheduleMode: AndroidScheduleMode.alarmClock,
-        );
+        // One refused entry (a time just past) must not drop every alarm after it.
+        try {
+          await _schedule(r);
+        } catch (_) {}
       }
     } catch (_) {}
+  }
+
+  @override
+  Future<void> watchdog(PendingRing ring) async {
+    if (!_mobile) return;
+    try {
+      await _ensure();
+      await _schedule(ring);
+    } catch (_) {}
+  }
+
+  Future<void> _schedule(PendingRing r) async {
+    final pre = r.kind == PendingKind.pre;
+    await _plugin.zonedSchedule(
+      r.id,
+      r.title,
+      r.body,
+      toInstant(r.at, tz.local),
+      NotificationDetails(
+        android: pre
+            ? const AndroidNotificationDetails(
+                'lullwake_pre',
+                'Pre-alarm nudge',
+                importance: Importance.defaultImportance,
+                priority: Priority.defaultPriority,
+                category: AndroidNotificationCategory.reminder,
+                autoCancel: true,
+              )
+            : AndroidNotificationDetails(
+                // The channel id carries the sound: channel settings are immutable once created.
+                'lullwake_ring_v2_${r.soundTier}',
+                'Alarms',
+                importance: Importance.max,
+                priority: Priority.max,
+                category: AndroidNotificationCategory.alarm,
+                fullScreenIntent: true,
+                audioAttributesUsage: AudioAttributesUsage.alarm,
+                playSound: true,
+                sound: RawResourceAndroidNotificationSound('lullwake_ring_${r.soundTier}'),
+                enableVibration: true,
+                vibrationPattern: kRingVibration,
+                // FLAG_INSISTENT: the OS loops the ramped sound until the alarm is dismissed, even when
+                // the ring screen never opens (phone unlocked and in use, full-screen intent denied).
+                additionalFlags: Int32List.fromList([4]),
+                autoCancel: true,
+                timeoutAfter: 10 * 60 * 1000,
+              ),
+        iOS: DarwinNotificationDetails(
+          presentSound: true,
+          sound: pre ? null : 'lullwake_ring_${r.soundTier}.wav',
+          interruptionLevel: pre ? InterruptionLevel.active : InterruptionLevel.timeSensitive,
+        ),
+      ),
+      payload: r.payload,
+      // setAlarmClock: shown as the system "next alarm", exempt from Doze.
+      androidScheduleMode: AndroidScheduleMode.alarmClock,
+    );
   }
 }

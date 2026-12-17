@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0 (7)
+- EN: The alarm keeps ringing if you press Back, and rings again if the app is closed during a ring.
+- TR: Geri tuşuna basınca alarm çalmaya devam eder; çalarken uygulama kapatılırsa yeniden çalar.
+
 ## 1.0.0 (4)
 - Internal: brand renamed to Lullwake (bundle com.benahmetcelik.lullwake), TR screenshots in 24 h, Settings widget row has a title. Store-facing notes for the first release stay as below.
 
