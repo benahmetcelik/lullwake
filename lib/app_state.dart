@@ -124,7 +124,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   List<Alarm> get _planAlarms => [
         ...alarms,
-        if (testAt != null) Alarm(id: '__test', enabled: false, task: TaskType.tapEcho),
+        if (testAt != null) Alarm(id: '__test', hour: testAt!.hour, minute: testAt!.minute, enabled: false, task: TaskType.tapEcho),
       ];
 
   Future<void> rebuild() async {

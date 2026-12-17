@@ -1,5 +1,7 @@
 # Lullwake icon brief (DESIGN_RULES.md section 5, 2026-12-06)
 
+Design variant A "Altın Sabah" (chosen 2026-12-06): this icon, unchanged. Open note from the choice: make the ground a single amber tone the next time the icon is redone.
+
 Research: `farm/tools/competitor_icons.py "alarm clock"` and `"gentle wake up alarm"` (App Store US), sheets looked at in scratch.
 
 | Competitor | Icon shows | Colours |

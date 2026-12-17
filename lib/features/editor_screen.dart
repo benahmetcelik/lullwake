@@ -41,7 +41,7 @@ class _EditorScreenState extends State<EditorScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.tr('limit_reached'))));
       return;
     }
-    Navigator.pop(context, true);
+    Navigator.pop(context, a);
   }
 
   void _pro() => showProSheet(context, s);
@@ -82,7 +82,7 @@ class _EditorScreenState extends State<EditorScreen> {
               icon: const Icon(Icons.delete_rounded),
               onPressed: () async {
                 await s.remove(a.id);
-                if (context.mounted) Navigator.pop(context, false);
+                if (context.mounted) Navigator.pop(context);
               },
             ),
         ],

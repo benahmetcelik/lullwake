@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lullwake/app_state.dart';
 import 'package:lullwake/domain/alarm.dart';
+import 'package:lullwake/domain/next_ring.dart';
 import 'package:lullwake/domain/tap_echo.dart';
 import 'package:lullwake/features/echo_panel.dart';
 import 'package:lullwake/main.dart';
@@ -146,16 +147,17 @@ void main() {
       await s.scheduleTest();
       expect(n.pending.single.at.difference(s.wallNow).inSeconds, 10);
       expect(n.pending.single.alarmId, '__test');
+      expect(n.pending.single.body, contains(s.fmtTime(s.testAt!.hour, s.testAt!.minute))); // not the draft 7:00
     });
 
     test('rewarded trial unlocks Pro sounds for 24 h only', () async {
       final (s, _, _) = await makeState();
-      expect(s.canUseSound('music_box'), isFalse);
+      expect(s.canUseSound('slow_piano'), isFalse);
       expect(s.canUseSound('soft_bell'), isTrue);
       s.trialUntil = s.now.add(const Duration(hours: 1)).millisecondsSinceEpoch;
-      expect(s.canUseSound('music_box'), isTrue);
+      expect(s.canUseSound('slow_piano'), isTrue);
       s.trialUntil = s.now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch;
-      expect(s.canUseSound('music_box'), isFalse);
+      expect(s.canUseSound('slow_piano'), isFalse);
     });
 
     test('entitlements: pro implies remove ads', () async {
@@ -404,6 +406,34 @@ void main() {
       await t.tap(find.byKey(const Key('save_alarm')));
       await t.pumpAndSettle();
       expect(s.alarms, hasLength(1));
+    });
+
+    testWidgets('save snackbar says "Rings in" for the edited time, not the pre-edit one', (t) async {
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final (s, _, _) = await makeState();
+      await pumpApp(t, s);
+      await t.tap(find.byKey(const Key('add_alarm')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('time_button')));
+      await t.pumpAndSettle();
+      await t.tap(find.byIcon(Icons.keyboard_outlined));
+      await t.pumpAndSettle();
+      final soon = s.wallNow.add(const Duration(minutes: 3));
+      final h12 = soon.hour % 12 == 0 ? 12 : soon.hour % 12;
+      final fields = find.descendant(of: find.byType(TimePickerDialog), matching: find.byType(TextField));
+      await t.enterText(fields.first, '$h12');
+      await t.enterText(fields.last, soon.minute.toString().padLeft(2, '0'));
+      await t.tap(find.text(soon.hour >= 12 ? 'PM' : 'AM'));
+      await t.tap(find.text('OK'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('save_alarm')));
+      await t.pumpAndSettle();
+      expect((s.alarms.single.hour, s.alarms.single.minute), (soon.hour, soon.minute));
+      final expected = s.tr('rings_prefix', {'when': s.ringsIn(nextRing(s.alarms.single, s.wallNow)!)});
+      expect(expected, contains('3'));
+      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(expected)), findsOneWidget);
     });
 
     testWidgets('design: Pro sheet lists benefits, price button and Restore purchases', (t) async {

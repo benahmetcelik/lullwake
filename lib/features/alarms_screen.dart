@@ -11,9 +11,10 @@ class AlarmsScreen extends StatelessWidget {
   final VoidCallback onSettings;
 
   Future<void> _edit(BuildContext context, Alarm a, {bool isNew = false}) async {
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => EditorScreen(state: state, alarm: a, isNew: isNew)));
-    if (saved != true || !context.mounted) return;
-    final r = nextRing(a, state.wallNow);
+    // The editor works on a copy and returns it: "Rings in" must use what was saved, not the alarm we opened.
+    final saved = await Navigator.push<Alarm>(context, MaterialPageRoute(builder: (_) => EditorScreen(state: state, alarm: a, isNew: isNew)));
+    if (saved == null || !context.mounted) return;
+    final r = nextRing(saved, state.wallNow);
     if (r != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.tr('rings_prefix', {'when': state.ringsIn(r)}))));
     }

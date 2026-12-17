@@ -14,11 +14,11 @@ class Sound {
 const kSounds = <Sound>[
   Sound('soft_bell', false),
   Sound('morning_chime', false),
-  Sound('low_pad', false),
-  Sound('birdsong_air', true),
-  Sound('music_box', true),
+  Sound('low_strings', false),
+  Sound('soft_flute', true),
+  Sound('slow_piano', true),
   Sound('warm_harp', true),
-  Sound('wind_chimes', true),
+  Sound('light_xylophone', true),
   Sound('slow_marimba', true),
 ];
 

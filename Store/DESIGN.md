@@ -1,5 +1,7 @@
 # Lullwake: design record (farm/DESIGN_RULES.md, redesign 2026-12-06)
 
+- **Design variant:** A "Altın Sabah" (farm/design/gentle-dawn-alarm/options.json, chosen 2026-12-06): golden-hour, Material 3, Nunito, the current icon.
+
 - **System:** Material 3 (`design-packs/systems/material3`). Theme in `lib/theme/app_theme.dart` with FlexColorScheme 8
   (`FlexThemeData.light/dark` + `FlexSubThemesData`). app-core v0.1.5 screens import `package:flutter/material.dart`, so the app
   stays on the SDK Material 3 classes (same route as Rainroom); no Cupertino widgets (the old wheel picker is gone: `showTimePicker`).
@@ -23,5 +25,6 @@
   Restore purchases (TR: Alarmlar, Alarm ekle, Kaydet, Sil, Ses yükselişi, Sesleri tekrarla, Ertele, Uyan, Görünüm).
 - **Deviation from the GDD:** the GDD's 4 colour themes (2 Pro) are dropped for one named theme (owner design order); Pro no longer
   lists themes (strings, listings, metadata updated).
-- **Audio:** alarm and pad tones are synthesised (the tone is the function itself; no alarm-tone pack exists), see `LICENSES.md`.
+- **Audio:** recorded CC0 instrument samples (VSCO 2 CE) for alarm sounds and task tones; see `LICENSES.md`.
+- **Status-bar icon:** Material Symbols Rounded `alarm`, white.
 - **Icon:** `Store/icon_brief.md` (dark alarm clock + rising-volume badge on the sunrise gradient).

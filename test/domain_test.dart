@@ -152,7 +152,7 @@ void main() {
 
   group('alarm model + repo', () {
     test('json round trip', () {
-      final a = Alarm(id: 'a1', label: 'Gym', hour: 6, minute: 45, days: [1, 3], preAlarmMin: 20, soundId: 'low_pad', taskNotes: 4);
+      final a = Alarm(id: 'a1', label: 'Gym', hour: 6, minute: 45, days: [1, 3], preAlarmMin: 20, soundId: 'low_strings', taskNotes: 4);
       final b = Alarm.fromJson(a.toJson())!;
       expect(b.toJson(), a.toJson());
     });
@@ -270,6 +270,11 @@ void ringChannelTests() {
         }
       }
       expect(File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync(), contains('lullwake_ring_2.wav in Resources'));
+    });
+    test('status-bar icon is a monochrome drawable kept from the resource shrinker', () {
+      expect(File('lib/services/scheduler.dart').readAsStringSync(), contains("AndroidInitializationSettings('ic_stat_alarm')"));
+      expect(File('android/app/src/main/res/drawable/ic_stat_alarm.xml').readAsStringSync(), contains('#FFFFFFFF'));
+      expect(File('android/app/src/main/res/raw/keep.xml').readAsStringSync(), contains('@drawable/ic_stat_alarm'));
     });
     test('Android ring notification plays sound, vibrates and loops', () {
       final src = File('lib/services/scheduler.dart').readAsStringSync();
