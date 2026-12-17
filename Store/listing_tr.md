@@ -1,8 +1,8 @@
 # Store listing (TR)
 
-**Title (≤30):** Lullwake: Yumuşak Alarm  (23)
+**Title (≤30):** Lullwake: Yumuşak Alarm
 
-**Subtitle (iOS, ≤30):** Yumuşak alarm, hızlı görev  (26)
+**Subtitle (iOS, ≤30):** Yumuşak alarm, hızlı görev
 
 **Short description (≤80):** Yavaşça yükselen nazik alarm ve uyandığını doğrulayan 5 saniyelik görev.
 
