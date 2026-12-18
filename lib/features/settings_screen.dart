@@ -75,7 +75,7 @@ class AppSettingsScreen extends StatelessWidget {
                     key: const Key('def_ramp'),
                     value: s.defaultRampSecs.clamp(30, 90),
                     onChanged: (v) => s.setDefaults(ramp: v),
-                    items: [for (final l in kRampLengths.where((e) => e <= 90)) DropdownMenuItem(value: l, child: Text('$l s'))],
+                    items: [for (final l in kRampLengths.where((e) => e <= 90)) DropdownMenuItem(value: l, child: Text(s.tr('n_sec', {'s': '$l'})))],
                   ),
                 ),
                 ListTile(

@@ -1,9 +1,9 @@
 # Lullwake icon brief (DESIGN_RULES.md section 5, 2026-12-06)
 
-Design variant A "Altın Sabah" (chosen 2026-12-06): this icon, unchanged. Logo = `farm/design/gentle-dawn-alarm/A.png` (the variant has no `icon_cmd`: it is the current icon; 1024 px source
-`Assets/Art/Icon.png`). Palette golden-hour (primary #A16207, secondary/accent #C2410C, background #F5F5F4, text #1C1917),
-Material 3, Nunito. Open note from the choice: the ground is a two-tone gradient (DESIGN_RULES section 5 asks for one hue);
-make it a single amber tone the next time the icon is redone.
+Design variant A "Altın Sabah" (farm/design/gentle-dawn-alarm/options.json, chosen 2026-12-06). The variant has no `icon_cmd`
+(it is the app's own icon): subject and composition are unchanged. Palette golden-hour (primary #A16207, secondary/accent
+#C2410C, background #F5F5F4, text #1C1917), Material 3, Nunito. 2026-12-18: the ground was remade from the two-colour
+`sunrise` diagonal to ONE amber hue with depth (rule 5.4, and the note the choice left for the next icon pass).
 
 Research: `farm/tools/competitor_icons.py "alarm clock"` and `"gentle wake up alarm"` (App Store US), sheets looked at in scratch.
 
@@ -24,21 +24,19 @@ Research: `farm/tools/competitor_icons.py "alarm clock"` and `"gentle wake up al
 Conventions: one alarm clock (bells on top) or a clock face fills the tile; one strong colour on a single-hue ground; gentle-wake
 apps lean on sunrise/night imagery (sun, moon, mountains) and purple/navy.
 
-Ours shows what the app does: an alarm clock whose sound rises step by step (the volume ramp). Filled alarm glyph in near-black
-#0F172A on the `sunrise` gradient (#FDE047 to #F97316), with a white badge holding rising bars in #C2410C at the lower right.
+Ours shows what the app does: an alarm clock whose sound rises step by step (the volume ramp): filled near-black alarm
+glyph #0F172A on amber, white badge with rising bars in #9A3412 at the lower right.
 
-Variants (`design-packs/tools/make_icon.py`, outputs in `tools/art/icon/`):
-- v1 (chosen): sunrise gradient, dark filled `alarm`, white circle badge with `signal_cellular_alt` (rising bars).
-- v2: peach gradient, white `alarm`, gold badge with `volume_up`: the white clock blurs into the pale peach at 60 px and sits
-  close to Glow Alarm / Sleep Cycle (white or yellow clock on warm ground).
-- v3: yellow-to-orange vertical gradient, white `alarm` with a dark `wb_twilight` under it: the sunrise glyph is too small to read
-  at 60 px and the whole reads as Sleep Cycle's white-on-orange clock.
+Variants of 2026-12-18 (`design-packs/tools/make_icon.py`; previews looked at, 180/120/60 px, light and dark):
+- a1 (chosen): `#FFC52E` soft. Bright, highest contrast between glyph and ground at 60 px.
+- a2: `#FBBF24` spot. The deep rim turns olive and dull.
+- a3: `#F59E0B` soft. Richer but darker; the glyph separates less at 60 px.
 
-Why v1: highest contrast at 60 px on light and dark home screens; no rival uses a dark glyph on a yellow ground; the rising
-bars say "gets louder gradually" without text. Differs from every competitor in colour (vs Sleep Cycle orange/white, Glow Alarm
-yellow outline) and composition (badge). Checked in the row with `competitor_icons.py ... --ours v1_icon_1024.png`: holds its place.
+Rival row (`competitor_icons.py "alarm clock" --ours Assets/Art/Icon.png`, 2026-12-18): no rival has a dark clock on a
+solid amber ground; ours holds its place. Installed by `tools/art/install_icon.py` (reads `tools/art/icon/v1_*` = a1).
 
 Command:
-`make_icon.py --name v1 --bg sunrise --layer glyph=material-symbols:alarm size=0.62 x=-0.03 y=-0.02 color=#0F172A shadow=0.15
---layer shape=circle size=0.28 x=0.19 y=0.19 color=#ffffff outline=16 outline_color=#F97316 shadow=0.25
---layer glyph=material-symbols:signal_cellular_alt size=0.17 x=0.19 y=0.19 color=#C2410C shadow=0`
+`make_icon.py --out tools/art/icon --name v1 --bg "#FFC52E" --bg-style soft
+--layer glyph=material-symbols:alarm size=0.66 x=-0.03 y=-0.02 color=#0F172A shadow=0.25
+--layer shape=circle size=0.30 x=0.20 y=0.20 color=#ffffff outline=18 outline_color=#FFC52E shadow=0.25
+--layer glyph=material-symbols:signal_cellular_alt size=0.19 x=0.20 y=0.20 color=#9A3412 shadow=0`

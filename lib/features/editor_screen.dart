@@ -178,7 +178,7 @@ class _EditorScreenState extends State<EditorScreen> {
                   showCheckmark: false,
                   key: Key('ramp_$l'),
                   avatar: l > 90 && !s.isPro ? _lockAvatar(true) : null,
-                  label: Text('$l s'),
+                  label: Text(s.tr('n_sec', {'s': '$l'})),
                   selected: a.rampSecs == l,
                   onSelected: (_) => l > 90 && !s.isPro ? _pro() : setState(() => a.rampSecs = l),
                 ),

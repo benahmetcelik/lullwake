@@ -11,6 +11,6 @@
 - Empty-state illustration: Open Doodles "coffee" by Pablo Stanley (CC0 1.0, https://www.opendoodles.com/), recoloured to the
   Golden Hour theme by `tools/art/recolor_doodle.py` (`assets/illustrations/empty_alarms_{light,dark}.png`).
 - App icon: `design-packs/tools/make_icon.py` (variant v1, `tools/art/icon/`): Material Symbols `alarm` + `signal_cellular_alt`
-  glyphs (Apache-2.0) on the `sunrise` gradient; installed by `tools/art/install_icon.py` into the Android mipmaps, iOS AppIcon
+  glyphs (Apache-2.0) on a one-hue amber ground (`#FFC52E`, `--bg-style soft`); installed by `tools/art/install_icon.py` into the Android mipmaps, iOS AppIcon
   and `Store/graphics/icon_512.png`.
 - `lullwake_ring_0..2` and `ic_stat_alarm` are kept from the resource shrinker by res/raw/keep.xml.

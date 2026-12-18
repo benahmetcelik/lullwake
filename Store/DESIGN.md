@@ -1,6 +1,6 @@
 # Lullwake: design record (farm/DESIGN_RULES.md, redesign 2026-12-06)
 
-- **Design variant:** A "Altın Sabah" (farm/design/gentle-dawn-alarm/options.json, chosen 2026-12-06): golden-hour, Material 3, Nunito, the current icon.
+- **Design variant:** A "Altın Sabah" (farm/design/gentle-dawn-alarm/options.json, chosen 2026-12-06): golden-hour, Material 3, Nunito, the current icon subject (dark alarm clock + rising-volume badge; ground made one amber hue on 2026-12-18).
 
 - **Variant A interior goals (all built, checked on the 2026-12-17 captures and code):** (1) Alarms: large times in a divided
   list, one main action "Add alarm" at the bottom; (2) empty state: one Open Doodles coffee drawing, one sentence, one
@@ -32,4 +32,4 @@
 - **Audio:** recorded CC0 instrument samples (VSCO 2 CE) for alarm sounds and task tones; see `LICENSES.md`.
 - **Status-bar icon:** Material Symbols Rounded `alarm`, white.
 - **Volume ramp curve:** the only custom-painted widget: a draggable chart of the user's own ramp setting (data, not art).
-- **Icon:** `Store/icon_brief.md` (dark alarm clock + rising-volume badge on the sunrise gradient).
+- **Icon:** `Store/icon_brief.md` (dark alarm clock + rising-volume badge on a one-hue amber ground).

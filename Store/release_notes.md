@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.0.0 (8)
+- Internal: icon ground is one amber tone; Turkish seconds label in the ramp chips. Store-facing notes as below.
+
 ## 1.0.0 (7)
 - EN: The alarm keeps ringing if you press Back, and rings again if the app is closed during a ring.
 - TR: Geri tuşuna basınca alarm çalmaya devam eder; çalarken uygulama kapatılırsa yeniden çalar.

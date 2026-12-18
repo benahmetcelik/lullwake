@@ -1,7 +1,7 @@
 name: lullwake
 description: "Lullwake: a soft alarm with a gentle volume ramp and a quick tap-echo wake task."
 publish_to: 'none'
-version: 1.0.0+7
+version: 1.0.0+8
 
 environment:
   sdk: ^3.13.1
