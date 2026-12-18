@@ -57,9 +57,21 @@ class DeviceRingAudio implements RingAudio {
     } catch (_) {}
   }
 
+  // If the ring loop was paused by a focus loss, resume it (an alarm rings until answered).
+  void _resumeLoop() {
+    final p = _p;
+    if (p == null) return;
+    Future<void>.delayed(const Duration(milliseconds: 150), () async {
+      try {
+        if (_p == p && p.state == PlayerState.paused) await p.resume();
+      } catch (_) {}
+    });
+  }
+
   @override
   Future<void> setVolume(double v) async {
     try {
+      if (_p?.state == PlayerState.paused) await _p?.resume();
       await _p?.setVolume(v);
     } catch (_) {}
   }
@@ -96,8 +108,14 @@ class DeviceRingAudio implements RingAudio {
     try {
       final p = AudioPlayer();
       _pads.add(p);
+      // Pad notes must never take audio focus from the ringing alarm.
+      await p.setAudioContext(AudioContext(
+        android: const AudioContextAndroid(usageType: AndroidUsageType.alarm, contentType: AndroidContentType.sonification, audioFocus: AndroidAudioFocus.none),
+        iOS: AudioContextIOS(category: AVAudioSessionCategory.playback, options: const {AVAudioSessionOptions.mixWithOthers}),
+      ));
       await p.setVolume(0.8);
       await p.play(AssetSource('audio/pad_$pad.wav'));
+      _resumeLoop();
       p.onPlayerComplete.first.then((_) {
         p.dispose();
         _pads.remove(p);

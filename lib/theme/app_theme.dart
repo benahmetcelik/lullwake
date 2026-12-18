@@ -84,6 +84,11 @@ abstract final class AppTheme {
       onPrimary: onPrimary,
       secondary: secondary,
       onSecondary: onSecondary,
+      // One accent family: tertiary is the theme's amber (the time picker's AM/PM chip used a green tint).
+      tertiary: primary,
+      onTertiary: onPrimary,
+      tertiaryContainer: b == Brightness.light ? const Color(0xFFFEF3C7) : const Color(0xFF4D3A0A),
+      onTertiaryContainer: b == Brightness.light ? const Color(0xFF422006) : const Color(0xFFFEF3C7),
       surface: surface,
       onSurface: text,
       onSurfaceVariant: textMuted,
